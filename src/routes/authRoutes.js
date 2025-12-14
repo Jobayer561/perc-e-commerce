@@ -4,7 +4,7 @@ import {
   userSignIn,
   userSignUp,
 } from "../controllers/authController.js";
-import { authMiddleWare } from "../middleware/auth.js";
+import { authMiddleWare } from "../middleware/authMiddleWare.js";
 
 const router = Router();
 
