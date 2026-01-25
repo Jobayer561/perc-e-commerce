@@ -177,9 +177,20 @@ export const deleteProduct = async (req, res) => {
   const { success, data, error } = productSchema.safeParse({ id: productId });
 
   if (!success) {
-    res.status(400).json({
+    return res.status(400).json({
       status: "error",
-      message: "Bad request",
+      message: "Bad request: Invalid UUID format",
+    });
+  }
+
+  const existingProduct = await prisma.product.findUnique({
+    where: { id: productId },
+  });
+
+  if (!existingProduct) {
+    return res.status(404).json({
+      status: "error",
+      message: "Product not found",
     });
   }
 

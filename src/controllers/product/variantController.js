@@ -98,62 +98,83 @@ export const createVariant = async (req, res) => {
 
 export const updateVariant = async (req, res) => {
   const variantId = req.params.id;
+  const {
+    variantName,
+    variantValue,
+    priceAdjustment,
+    stockQuantity,
+    imageUrl,
+  } = req.body;
 
-  const variantSchema = z.object({
+  const idSchema = z.object({
     id: z.uuid(),
   });
-  const {
-    success: paramSuccess,
-    data: paramData,
-    error: paramError,
-  } = variantSchema.safeParse({ id: variantId });
-  if (!paramSuccess) {
-    res.status(400).json({
+
+  const { success: idSuccess, error: idError } = idSchema.safeParse({
+    id: variantId,
+  });
+
+  if (!idSuccess) {
+    return res.status(400).json({
       status: "error",
-      message: "Bad request",
+      message: "Bad request: Invalid UUID format",
     });
   }
-  const variantUpdateSchema = z.object({
+
+  const updateSchema = z.object({
     variantName: z.string().max(50).optional(),
     variantValue: z.string().max(50).optional(),
     priceAdjustment: z.number().optional(),
     stockQuantity: z.number().int().nonnegative().optional(),
-    imageUrl: z.string().url().optional(),
+    imageUrl: z.string().url().optional().nullable(),
   });
 
-  const {
-    success: bodySuccess,
-    data: bodyData,
-    error: bodyError,
-  } = variantUpdateSchema.safeParse(req.body);
-  if (!bodySuccess) {
-    res.status(400).json({
+  const { success, data, error } = updateSchema.safeParse({
+    variantName,
+    variantValue,
+    priceAdjustment,
+    stockQuantity,
+    imageUrl,
+  });
+
+  if (!success) {
+    return res.status(400).json({
       status: "error",
-      message: "Bad request payload",
+      message: "Bad request: " + error.errors.map((e) => e.message).join(", "),
     });
   }
 
-  const updateVariant = await prisma.productVariant.update({
+  const existingVariant = await prisma.productVariant.findUnique({
     where: { id: variantId },
-    data: bodyData,
   });
+
+  if (!existingVariant) {
+    return res.status(404).json({
+      status: "error",
+      message: "Variant not found",
+    });
+  }
+
+  const updatedVariant = await prisma.productVariant.update({
+    where: { id: variantId },
+    data: data,
+  });
+
   res.json({
     status: "success",
     message: "Product variant updated successfully",
-    data: updateVariant,
+    data: updatedVariant,
   });
-
-  // Implementation for updating a variant
-  res.json({ message: "This is assignment please do it yourself" });
 };
 
 export const deleteVariant = async (req, res) => {
   const variantId = req.params.id;
 
-  const variantSchema = z.object({
+  const schema = z.object({
     id: z.uuid(),
   });
-  const { success, data, error } = variantSchema.safeParse({ id: variantId });
+
+  const { success, error } = schema.safeParse({ id: variantId });
 
   if (!success) {
     return res.status(400).json({
@@ -161,12 +182,24 @@ export const deleteVariant = async (req, res) => {
       message: "Bad request: Invalid UUID format",
     });
   }
-  const deletedVariant = await prisma.productVariant.delete({
+
+  const existingVariant = await prisma.productVariant.findUnique({
     where: { id: variantId },
   });
+
+  if (!existingVariant) {
+    return res.status(404).json({
+      status: "error",
+      message: "Variant not found",
+    });
+  }
+
+  await prisma.productVariant.delete({
+    where: { id: variantId },
+  });
+
   res.json({
     status: "success",
     message: "Product variant deleted successfully",
-    data: { data: deletedVariant },
   });
 };

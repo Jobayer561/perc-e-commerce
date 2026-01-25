@@ -18,7 +18,8 @@ enum UserRole {
   ADMIN
   CUSTOMER
 }
-//user model
+
+
 model User {
   id String @id @default(uuid()) @db.Uuid()
   email String @unique @db.VarChar(255)
@@ -27,12 +28,13 @@ model User {
   passwordHash String @db.VarChar(255)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
-  role UserRole @default(CUSTOMER)
-    cart Cart[]
 
+  role UserRole @default(CUSTOMER)
+  cart Cart[]
+  orders Order[]
 }
 
-//product model
+
 model Product {
   id String @id @default(uuid()) @db.Uuid()
   title String @db.VarChar(255)
@@ -53,15 +55,16 @@ model Product {
   images ProductImage[]
   variants ProductVariant[]
   cartItems CartItem[]
+  orderItems OrderItem[]
 }
 
-//category model
+
 model Category {
   id String @id @default(uuid()) @db.Uuid()
   name String @db.VarChar(100)
-slug String?  @db.VarChar(255)
+  slug String @unique @db.VarChar(255)
   description String @db.Text()
-imageUrl String? @db.VarChar(255)
+  imageUrl String @db.VarChar(255)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -100,8 +103,7 @@ model ProductVariant {
   updatedAt DateTime @updatedAt
 
   product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
-    cartItems CartItem[]
-
+  cartItems CartItem[]
 }
 
 model Cart {
@@ -127,4 +129,48 @@ model CartItem {
   cart Cart @relation(fields: [cartId], references: [id], onDelete: Cascade)
   product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
   variant ProductVariant? @relation(fields: [variantId], references: [id], onDelete: Cascade)
+}
+
+
+enum OrderStatus {
+  PENDING
+  PROCESSING
+  SHIPPED
+  DELIVERED
+  CANCELLED
+}
+
+enum paymentStatus {
+  PENDING
+  PAID
+  FAILED
+}
+
+model Order {
+  id String @id @default(uuid()) @db.Uuid()
+  userId String @db.Uuid()
+  status OrderStatus @default(PENDING)
+  totalAmount Float
+  shippingAddressSnapshot Json
+  paymentMethod String @db.VarChar(50)
+  paymentStatus paymentStatus @default(PENDING)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  orderItems OrderItem[]
+}
+
+model OrderItem {
+  id String @id @default(uuid()) @db.Uuid()
+  orderId String @db.Uuid()
+  productId String? @db.Uuid()
+  productSnapshot Json
+  variantSnapshot Json?
+  quantity Int
+  priceAtPurchase Float
+  totalPrice Float
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
 }
